@@ -88,12 +88,17 @@ if ($Bundle) {
 }
 
 function Expand-Bundle([string] $destination) {
-    $p = Start-Process -FilePath $Bundle -ArgumentList '-y', "-o`"$destination`"" -Wait -PassThru
+    # not Start-Process -Wait: it goes through the shell and, in Windows PowerShell,
+    # waits on a job object, which kept installs waiting minutes after unpacking
+    $start = New-Object Diagnostics.ProcessStartInfo $Bundle, "-y `"-o$destination`""
+    $start.UseShellExecute = $false
+    $p = [Diagnostics.Process]::Start($start)
+    $p.WaitForExit()
     if ($p.ExitCode -ne 0) { throw "unpacking $Bundle failed ($($p.ExitCode))" }
 }
 
 if ($update) {
-    Write-Step "Updating $Path (the pm3 workspace is kept)"
+    Write-Step "Updating $Path (about a minute; the pm3 workspace is kept)"
     $staging = Join-Path $Path '.ps2-new'
     $old = Join-Path $Path '.ps2-old'
     # leftovers of an interrupted update
@@ -106,7 +111,7 @@ if ($update) {
     Copy-Item -Force (Join-Path $staging 'ProxSpace2.cmd') $launcher
     Remove-Item -Recurse -Force $staging, $old
 } else {
-    Write-Step "Unpacking to $Path"
+    Write-Step "Unpacking to $Path (about a minute)"
     Expand-Bundle $Path
 }
 if ($downloaded) { Remove-Item $Bundle }
