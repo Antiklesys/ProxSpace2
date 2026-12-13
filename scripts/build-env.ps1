@@ -130,7 +130,8 @@ if ($Package) {
     $exe = Join-Path $parent "$name.exe"
     Push-Location $OutDir
     try {
-        & $7z a -sfx7z.sfx -mx=7 -mmt=on -bso0 -bsp0 $exe *
+        # quoted: PowerShell splits a bare -sfx7z.sfx at the dot
+        & $7z a "-sfx$7zDir\7z.sfx" -mx=7 -mmt=on -bso0 -bsp0 $exe *
         if ($LASTEXITCODE -ne 0) { throw "7-Zip failed ($LASTEXITCODE)" }
     } finally {
         Pop-Location
