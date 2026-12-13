@@ -127,6 +127,23 @@ if ($Package) {
 
     $parent = Split-Path -Parent $OutDir
     $name = "ProxSpace2-$Version"
+    function Write-Sha256([string] $file) {
+        $hash = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
+        [IO.File]::WriteAllText("$file.sha256", "$hash  $(Split-Path -Leaf $file)`n")
+        Write-Host ('Packed {0} ({1:N0} MB)' -f $file, ((Get-Item $file).Length / 1MB))
+    }
+
+    # .tar.zst: what install.ps1 streams into Windows tar. The environment's own tar
+    # and zstd, run directly (a login shell now would redo MSYS2's first start).
+    # UTF-8, or non-ASCII file names are stored in a form Windows tar cannot read.
+    $tarZst = Join-Path $parent "$name.tar.zst"
+    $env:LC_ALL = 'C.UTF-8'
+    $pipeline = '"{0}\usr\bin\tar.exe" --format=posix --exclude=msys2/etc/mtab -cf - -C "{1}" msys2 ProxSpace2.cmd | "{0}\usr\bin\zstd.exe" -q -19 --long=27 -T0 -f -o "{2}"' -f $root, (& "$root\usr\bin\cygpath.exe" -u $OutDir), $tarZst
+    cmd /c $pipeline
+    if ($LASTEXITCODE -ne 0) { throw "packing $tarZst failed ($LASTEXITCODE)" }
+    Write-Sha256 $tarZst
+
+    # .exe: self-extracting, for double-clicking and for Windows without zstd in tar
     $exe = Join-Path $parent "$name.exe"
     Push-Location $OutDir
     try {
@@ -136,8 +153,6 @@ if ($Package) {
     } finally {
         Pop-Location
     }
-    $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
-    [IO.File]::WriteAllText("$exe.sha256", "$hash  $name.exe`n")
+    Write-Sha256 $exe
     Copy-Item (Join-Path $root 'etc\proxspace2-packages.txt') (Join-Path $parent "$name.packages.txt")
-    Write-Host ('Packed {0} ({1:N0} MB)' -f $exe, ((Get-Item $exe).Length / 1MB))
 }

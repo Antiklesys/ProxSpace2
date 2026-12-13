@@ -73,6 +73,10 @@ for implib in "$MINGW_PREFIX"/lib/lib*.dll.a; do
 done
 shopt -u nullglob
 
+# Windows tar only creates file names in the system's ANSI code page, so the bundle
+# keeps to ASCII names (so far two OpenOCD target configs for Russian chips)
+LC_ALL=C find /usr /ucrt64 /etc -name '*[! -~]*' -print -delete
+
 # git's dashed built-ins are ~150 hard links to git.exe, which unpack as full copies
 # (~600 MB). Built-ins run in-process; only the transports start these three.
 for dashed in /usr/lib/git-core/git-*.exe; do

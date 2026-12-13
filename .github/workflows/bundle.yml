@@ -42,6 +42,8 @@ jobs:
         with:
           name: bundle
           path: |
+            C:\ps2\ProxSpace2-*.tar.zst
+            C:\ps2\ProxSpace2-*.tar.zst.sha256
             C:\ps2\ProxSpace2-*.exe
             C:\ps2\ProxSpace2-*.exe.sha256
             C:\ps2\ProxSpace2-*.packages.txt
@@ -70,7 +72,7 @@ jobs:
           path: bundle
 
       - name: Install
-        run: ./ps2/install.ps1 -Bundle (Get-Item bundle\ProxSpace2-*.exe).FullName -Path C:\ProxSpace2 -NoShortcuts
+        run: ./ps2/install.ps1 -Bundle (Get-Item bundle\ProxSpace2-*.tar.zst).FullName -Path C:\ProxSpace2 -NoShortcuts
 
       - name: Environment info
         run: C:\ProxSpace2\ProxSpace2.cmd -c ps2-info

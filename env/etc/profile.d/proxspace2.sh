@@ -4,6 +4,9 @@
 
 export LANG=en_US.UTF-8
 
+# a symlink, which the .tar.zst bundle leaves out (Windows tar cannot create it)
+[ -e /etc/mtab ] || ln -s /proc/mounts /etc/mtab 2> /dev/null
+
 if [ "$MSYSTEM" = "UCRT64" ]; then
     # the client embeds Python and needs to find its standard library
     export PYTHONHOME="$MINGW_PREFIX"

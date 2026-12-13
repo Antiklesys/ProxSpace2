@@ -25,9 +25,15 @@ Terminal profile. To choose the folder, or to also clone proxmark3:
 & ([scriptblock]::Create((irm https://github.com/Antiklesys/ProxSpace2/releases/latest/download/install.ps1))) -Path D:\ProxSpace2 -Clone
 ```
 
-Or download `ProxSpace2-<version>.exe` from the
-[releases](https://github.com/Antiklesys/ProxSpace2/releases) and run it: it
-asks where to unpack.
+The installer streams `ProxSpace2-<version>.tar.zst` straight into Windows'
+own `tar`, so there is no large archive on disk for Windows Defender to scan;
+unpacking takes well under a minute. On Windows versions whose `tar` cannot
+read zstd, it uses the self-extracting `ProxSpace2-<version>.exe` instead,
+which Defender may scan for several minutes after unpacking.
+
+Both are on the [releases](https://github.com/Antiklesys/ProxSpace2/releases)
+page. To install from a downloaded file, pass it with `-Bundle`, or run the
+`.exe`, which asks where to unpack.
 
 Avoid paths with spaces: the proxmark3 Makefiles do not support them.
 
