@@ -117,9 +117,13 @@ $size = (Get-ChildItem -Recurse -Force -File $OutDir | Measure-Object -Sum Lengt
 Write-Host ('Environment ready in {0} ({1:N0} MB)' -f $OutDir, ($size / 1MB))
 
 if ($Package) {
-    $7z = Get-Command 7z.exe -ErrorAction SilentlyContinue
-    $7z = if ($7z) { $7z.Source } else { Join-Path $env:ProgramFiles '7-Zip\7z.exe' }
-    if (-not (Test-Path $7z)) { throw '-Package needs 7-Zip' }
+    # a 7z.exe on PATH may be a shim without the SFX module next to it
+    $dirs = @(Join-Path $env:ProgramFiles '7-Zip')
+    $onPath = Get-Command 7z.exe -ErrorAction SilentlyContinue
+    if ($onPath) { $dirs += Split-Path -Parent $onPath.Source }
+    $7zDir = $dirs | Where-Object { (Test-Path "$_\7z.exe") -and (Test-Path "$_\7z.sfx") } | Select-Object -First 1
+    if (-not $7zDir) { throw '-Package needs 7-Zip, with its 7z.sfx module' }
+    $7z = Join-Path $7zDir '7z.exe'
 
     $parent = Split-Path -Parent $OutDir
     $name = "ProxSpace2-$Version"
