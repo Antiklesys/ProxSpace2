@@ -11,9 +11,8 @@ mingw-w64-ucrt-x86_64-cmake
 mingw-w64-ucrt-x86_64-ninja
 mingw-w64-ucrt-x86_64-ccache
 
-# Compilers: host (gcc, plus clang as the second compiler) and ARM firmware
+# Compilers: host (gcc) and ARM firmware
 mingw-w64-ucrt-x86_64-gcc
-mingw-w64-ucrt-x86_64-clang
 mingw-w64-ucrt-x86_64-arm-none-eabi-gcc
 mingw-w64-ucrt-x86_64-arm-none-eabi-binutils
 mingw-w64-ucrt-x86_64-arm-none-eabi-newlib

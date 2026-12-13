@@ -17,9 +17,6 @@ ucrt64/share/locale/*
 ucrt64/share/gir-1.0/*
 ucrt64/share/vulkan/*
 
-# clang's static component libraries, used only to build tools on top of clang
-ucrt64/lib/libclang[A-Z]*.a
-
 # CPython's test suite, IDLE and turtle demos
 ucrt64/lib/python3.*/test/*
 ucrt64/lib/python3.*/idlelib/*

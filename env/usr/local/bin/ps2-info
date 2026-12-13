@@ -15,7 +15,7 @@ printf '%-18s %s\n' "CPU cores" "$(nproc)"
 printf '%-18s %s\n' "MSYSTEM" "$MSYSTEM"
 printf '%-18s %s\n' "MAKEFLAGS" "$MAKEFLAGS"
 printf '%-18s %s\n' "ccache" "$(case "$(command -v gcc)" in *ccache*) echo on ;; *) echo off ;; esac)"
-for tool in gcc clang arm-none-eabi-gcc make cmake ninja python3 git; do
+for tool in gcc arm-none-eabi-gcc make cmake ninja python3 git; do
     printf '%-18s %s\n' "$tool" "$(first_line "$tool" --version)"
 done
 printf '%-18s %s\n' "qt6-base" "$(command pacman -Q "${MINGW_PACKAGE_PREFIX}-qt6-base" 2> /dev/null | cut -d' ' -f2)"

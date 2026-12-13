@@ -83,12 +83,6 @@ jobs:
         working-directory: proxmark3
         run: C:\ProxSpace2\ProxSpace2.cmd ../ps2/tests/build-proxmark3.sh cmake
 
-      # informational until proxmark3 is known to build with MinGW clang
-      - name: Build and test (clang client)
-        continue-on-error: true
-        working-directory: proxmark3
-        run: C:\ProxSpace2\ProxSpace2.cmd ../ps2/tests/build-proxmark3.sh clang
-
   release:
     needs: [build, test]
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.release)

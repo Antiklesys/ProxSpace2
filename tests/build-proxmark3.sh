@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Acceptance test for a bundle: builds and tests proxmark3 the ways its
 # contributors do. Run from a proxmark3 checkout:
-#   ProxSpace2.cmd path/to/build-proxmark3.sh make|cmake|clang
+#   ProxSpace2.cmd path/to/build-proxmark3.sh make|cmake
 set -euo pipefail
 
 case "${1:-}" in
@@ -24,13 +24,8 @@ case "${1:-}" in
         ninja -C client/build
         make -j1 client/check CHECKARGS="--clientbin ./client/build/proxmark3"
         ;;
-    clang)
-        make clean
-        make client CC=clang CXX=clang++ LD=clang++
-        make -j1 client/check
-        ;;
     *)
-        echo "usage: $0 make|cmake|clang" >&2
+        echo "usage: $0 make|cmake" >&2
         exit 2
         ;;
 esac

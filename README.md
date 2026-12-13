@@ -60,7 +60,7 @@ package-signing keyring, which takes a few seconds.
 
 ## What's included
 
-UCRT64 toolchain: gcc and clang, `arm-none-eabi-gcc`, make, CMake, Ninja,
+UCRT64 toolchain: gcc, `arm-none-eabi-gcc`, make, CMake, Ninja,
 ccache, gdb (`gdb-multiarch` for ARM), OpenOCD, Python, Qt6 and the libraries
 the client uses. The exact list is [config/packages.txt](config/packages.txt);
 each release also attaches the full `pacman -Q` output.
@@ -76,7 +76,7 @@ uses:
 ## Faster builds
 
 - `MAKEFLAGS` defaults to `-j<cores>`; set it yourself to override.
-- ccache is on for gcc and clang; `PS2_CCACHE=0` turns it off.
+- ccache is on for gcc; `PS2_CCACHE=0` turns it off.
 - Windows Defender scanning slows builds a lot. Put ProxSpace2 and your clones
   on a [Dev Drive](https://learn.microsoft.com/windows/dev-drive/), or exclude
   their folders from real-time scanning (Windows Security, Virus & threat
@@ -103,8 +103,8 @@ A release is built by [.github/workflows/bundle.yml](.github/workflows/bundle.ym
    and [config/pip.txt](config/pip.txt), trims it as described above, adds the
    files in [env/](env), and packs everything into a self-extracting archive.
 2. The bundle is installed with `install.ps1` and builds proxmark3 master with
-   `make all` and `make check`, with the CMake/Ninja client, and with clang
-   ([tests/build-proxmark3.sh](tests/build-proxmark3.sh)).
+   `make all` and `make check`, a PM5 firmware build, and the CMake/Ninja
+   client ([tests/build-proxmark3.sh](tests/build-proxmark3.sh)).
 3. Weekly runs publish a release if the tests pass and the packages changed;
    manual runs publish when asked.
 

@@ -8,7 +8,7 @@ if [ "$MSYSTEM" = "UCRT64" ]; then
     # the client embeds Python and needs to find its standard library
     export PYTHONHOME="$MINGW_PREFIX"
 
-    # compiler cache for gcc/clang; PS2_CCACHE=0 turns it off
+    # compiler cache for gcc; PS2_CCACHE=0 turns it off
     if [ "${PS2_CCACHE:-1}" = "1" ] && [ -d "$MINGW_PREFIX/lib/ccache/bin" ]; then
         export PATH="$MINGW_PREFIX/lib/ccache/bin:$PATH"
     fi
