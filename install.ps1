@@ -156,5 +156,5 @@ Write-Host "ProxSpace2 $($installed -replace '^PS2_VERSION=') is ready in $Path"
 Write-Host "Start it from the Start menu, Windows Terminal or $launcher, then:"
 if (-not $Clone) { Write-Host '    git clone https://github.com/RfidResearchGroup/proxmark3.git' }
 Write-Host '    cd proxmark3'
-Write-Host '    make all'
+Write-Host '    make all -j'
 Write-Host '    ./pm3'
