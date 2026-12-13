@@ -39,7 +39,7 @@ starts in the `pm3` workspace folder:
 ```sh
 git clone https://github.com/RfidResearchGroup/proxmark3.git
 cd proxmark3
-make all            # parallel by default
+make all -j            # parallel by default
 ./pm3-flash-all     # flash bootrom and fullimage
 ./pm3
 ```
