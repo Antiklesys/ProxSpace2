@@ -1,0 +1,5 @@
+# Python packages without an MSYS2 package, installed with pip.
+
+# client/pyscripts and tools/*.py
+ansicolors
+sslcrypto

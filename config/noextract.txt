@@ -1,0 +1,26 @@
+# Files left out of the bundle: pacman NoExtract patterns, relative to the root.
+# They stay in the bundle's pacman.conf, so packages installed later skip them too.
+
+# documentation
+usr/share/doc/*
+usr/share/man/*
+usr/share/gtk-doc/*
+ucrt64/share/doc/*
+ucrt64/share/man/*
+ucrt64/share/gtk-doc/*
+
+# translations; messages stay in English
+usr/share/locale/*
+ucrt64/share/locale/*
+
+# GObject introspection data and the Vulkan XML registry, used only to generate bindings
+ucrt64/share/gir-1.0/*
+ucrt64/share/vulkan/*
+
+# clang's static component libraries, used only to build tools on top of clang
+ucrt64/lib/libclang[A-Z]*.a
+
+# CPython's test suite, IDLE and turtle demos
+ucrt64/lib/python3.*/test/*
+ucrt64/lib/python3.*/idlelib/*
+ucrt64/lib/python3.*/turtledemo/*

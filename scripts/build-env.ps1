@@ -1,0 +1,138 @@
+<#
+.SYNOPSIS
+Builds a ProxSpace2 environment from the pinned MSYS2 base archive.
+
+.DESCRIPTION
+CI uses this to make release bundles; maintainers use it to try changes to
+config\ or env\ locally. Users install a released bundle with install.ps1.
+
+-OutDir becomes a ready-to-use ProxSpace2 folder. With -Package it is also
+packed into ProxSpace2-<version>.exe (a 7-Zip self-extracting archive) next
+to -OutDir, with a .sha256 file and the package manifest.
+
+.EXAMPLE
+.\scripts\build-env.ps1 -OutDir C:\ps2-test
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)] [string] $OutDir,
+    [string] $Version = 'dev',
+    [string] $Commit = '',
+    [switch] $Package
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+Set-StrictMode -Version 3.0
+
+$repo = Split-Path -Parent $PSScriptRoot
+$OutDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir).TrimEnd('\')
+$root = Join-Path $OutDir 'msys2'
+
+function Read-Config([string] $file) {
+    $values = @{}
+    foreach ($line in Get-Content $file) {
+        if ($line -match '^\s*(\w+)\s*=\s*(\S+)') { $values[$Matches[1]] = $Matches[2] }
+    }
+    $values
+}
+
+# runs a command in a login shell of the new environment
+function Invoke-Msys([string] $command, [switch] $AllowFailure) {
+    Write-Host "[msys2] $command"
+    # Windows PowerShell turns redirected stderr into errors; judge by exit code only
+    $ErrorActionPreference = 'Continue'
+    & "$root\usr\bin\bash.exe" -lc $command 2>&1 | ForEach-Object { "$_" } | Out-Host
+    if ($LASTEXITCODE -ne 0 -and -not $AllowFailure) { throw "failed ($LASTEXITCODE): $command" }
+}
+
+# gpg-agent and friends outlive pacman and keep files open
+function Stop-EnvProcesses {
+    Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) } |
+        Stop-Process -Force -ErrorAction SilentlyContinue
+}
+
+if ((Test-Path $OutDir) -and (Get-ChildItem -Force $OutDir | Select-Object -First 1)) {
+    throw "$OutDir is not empty; pick a new folder"
+}
+$null = New-Item -ItemType Directory -Force $OutDir
+
+$base = Read-Config (Join-Path $repo 'config\msys2-base.txt')
+$baseVersion = $base['version']
+$tag = '{0}-{1}-{2}' -f $baseVersion.Substring(0, 4), $baseVersion.Substring(4, 2), $baseVersion.Substring(6, 2)
+$url = "https://github.com/msys2/msys2-installer/releases/download/$tag/msys2-base-x86_64-$baseVersion.sfx.exe"
+$sfx = Join-Path $OutDir "msys2-base-x86_64-$baseVersion.sfx.exe"
+
+Write-Host "Downloading $url"
+& curl.exe -fsSL --retry 3 -o $sfx $url
+if ($LASTEXITCODE -ne 0) { throw "download failed: $url" }
+if ((Get-FileHash -Algorithm SHA256 $sfx).Hash -ne $base['sha256']) { throw "sha256 mismatch: $url" }
+
+Write-Host 'Extracting'
+$extract = Start-Process -FilePath $sfx -ArgumentList '-y', "-o`"$OutDir`"" -Wait -PassThru -NoNewWindow
+if ($extract.ExitCode -ne 0) { throw "extracting failed ($($extract.ExitCode))" }
+Remove-Item $sfx
+Rename-Item (Join-Path $OutDir 'msys64') 'msys2'
+
+$env:MSYSTEM = 'UCRT64'
+$env:MSYS2_PATH_TYPE = 'minimal'
+$env:CHERE_INVOKING = '1'
+# a HOME that does not exist yet makes the first start run MSYS2's post-install scripts
+$env:HOME = Join-Path $root 'home\build'
+$env:PS2_VERSION = $Version
+$env:PS2_COMMIT = $Commit
+$env:PS2_MSYS2_BASE = $baseVersion
+
+Push-Location $repo
+try {
+    Invoke-Msys 'true'
+    # the first round may update the MSYS2 runtime and pacman, and end the shell
+    Invoke-Msys 'pacman --noconfirm -Syuu' -AllowFailure
+    Stop-EnvProcesses
+    Invoke-Msys 'pacman --noconfirm -Syuu'
+    Stop-EnvProcesses
+
+    Copy-Item -Recurse -Force (Join-Path $repo 'env\*') $root
+    Invoke-Msys 'bash scripts/provision.sh'
+    Stop-EnvProcesses
+} finally {
+    Pop-Location
+}
+
+Write-Host 'Cleaning up'
+$remove = @(
+    'etc\pacman.d\gnupg',       # each install makes its own keyring, see profile.d\proxspace2.sh
+    'var\cache\pacman\pkg\*',
+    'var\lib\pacman\sync\*',    # stale sync databases invite partial upgrades
+    'var\log\*',
+    'home\*',
+    'tmp\*'
+)
+foreach ($item in $remove) {
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $root $item)
+}
+Copy-Item (Join-Path $repo 'ProxSpace2.cmd') $OutDir
+
+$size = (Get-ChildItem -Recurse -Force -File $OutDir | Measure-Object -Sum Length).Sum
+Write-Host ('Environment ready in {0} ({1:N0} MB)' -f $OutDir, ($size / 1MB))
+
+if ($Package) {
+    $7z = Get-Command 7z.exe -ErrorAction SilentlyContinue
+    $7z = if ($7z) { $7z.Source } else { Join-Path $env:ProgramFiles '7-Zip\7z.exe' }
+    if (-not (Test-Path $7z)) { throw '-Package needs 7-Zip' }
+
+    $parent = Split-Path -Parent $OutDir
+    $name = "ProxSpace2-$Version"
+    $exe = Join-Path $parent "$name.exe"
+    Push-Location $OutDir
+    try {
+        & $7z a -sfx7z.sfx -mx=7 -mmt=on -bso0 -bsp0 $exe *
+        if ($LASTEXITCODE -ne 0) { throw "7-Zip failed ($LASTEXITCODE)" }
+    } finally {
+        Pop-Location
+    }
+    $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
+    [IO.File]::WriteAllText("$exe.sha256", "$hash  $name.exe`n")
+    Copy-Item (Join-Path $root 'etc\proxspace2-packages.txt') (Join-Path $parent "$name.packages.txt")
+    Write-Host ('Packed {0} ({1:N0} MB)' -f $exe, ((Get-Item $exe).Length / 1MB))
+}

@@ -1,0 +1,8 @@
+# arm-none-eabi-gcc flag sets the bundle supports. The multilib variants these
+# select are kept; the other ~26 (about 770 MB) are removed.
+
+# RDV4 / generic: ARM and Thumb code
+-mthumb-interwork
+-mthumb -mthumb-interwork
+# PM5
+-mthumb -mcpu=cortex-m4

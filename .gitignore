@@ -1,0 +1,5 @@
+# local builds
+/out/
+*.exe
+*.exe.sha256
+*.packages.txt

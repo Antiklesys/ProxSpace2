@@ -1,0 +1,136 @@
+name: Bundle
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # weekly, Monday 04:00 UTC: picks up MSYS2 package updates
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish a release if the tests pass
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: Add-Content $env:GITHUB_OUTPUT "version=$(Get-Date -Format yyyy.MM.dd).${{ github.run_number }}"
+
+      - name: Build environment
+        shell: pwsh
+        run: ./scripts/build-env.ps1 -OutDir C:\ps2\ProxSpace2 -Version ${{ steps.version.outputs.version }} -Commit ${{ github.sha }} -Package
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundle
+          path: |
+            C:\ps2\ProxSpace2-*.exe
+            C:\ps2\ProxSpace2-*.exe.sha256
+            C:\ps2\ProxSpace2-*.packages.txt
+          compression-level: 0
+          retention-days: 14
+
+  test:
+    needs: build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: ps2
+
+      - uses: actions/checkout@v7
+        with:
+          repository: RfidResearchGroup/proxmark3
+          path: proxmark3
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: bundle
+          path: bundle
+
+      - name: Install
+        run: ./ps2/install.ps1 -Bundle (Get-Item bundle\ProxSpace2-*.exe).FullName -Path C:\ProxSpace2 -NoShortcuts
+
+      - name: Environment info
+        run: C:\ProxSpace2\ProxSpace2.cmd -c ps2-info
+
+      - name: Build and test (make)
+        working-directory: proxmark3
+        run: C:\ProxSpace2\ProxSpace2.cmd ../ps2/tests/build-proxmark3.sh make
+
+      - name: Build and test (CMake + Ninja client)
+        working-directory: proxmark3
+        run: C:\ProxSpace2\ProxSpace2.cmd ../ps2/tests/build-proxmark3.sh cmake
+
+      # informational until proxmark3 is known to build with MinGW clang
+      - name: Build and test (clang client)
+        continue-on-error: true
+        working-directory: proxmark3
+        run: C:\ProxSpace2\ProxSpace2.cmd ../ps2/tests/build-proxmark3.sh clang
+
+  release:
+    needs: [build, test]
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.release)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: bundle
+          path: bundle
+
+      # scheduled runs publish only when the packages changed
+      - name: Compare with the latest release
+        id: compare
+        run: |
+          changed=true
+          if [ "${{ github.event_name }}" = schedule ] &&
+             gh release download --pattern '*.packages.txt' --dir previous 2> /dev/null &&
+             cmp -s previous/*.packages.txt bundle/*.packages.txt; then
+            changed=false
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        if: steps.compare.outputs.changed == 'true'
+        run: |
+          {
+            echo "MSYS2 base $(sed -n 's/^version=//p' config/msys2-base.txt), built from ${GITHUB_SHA::9}."
+            echo
+            echo 'Install or update:'
+            echo
+            echo '```powershell'
+            echo "irm https://github.com/${{ github.repository }}/releases/latest/download/install.ps1 | iex"
+            echo '```'
+            echo
+            echo 'The full package list is attached as ProxSpace2-*.packages.txt.'
+          } > notes.md
+          gh release create "v$VERSION" --title "ProxSpace2 $VERSION" --notes-file notes.md \
+            bundle/* install.ps1

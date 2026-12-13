@@ -1,0 +1,41 @@
+# pacman packages installed into the bundle (UCRT64 environment).
+# One package or group per line; text after # is ignored.
+
+# Shell and build tools (coreutils, sed, grep, gawk, find come with the base system)
+make
+diffutils
+patch
+git
+mingw-w64-ucrt-x86_64-pkgconf
+mingw-w64-ucrt-x86_64-cmake
+mingw-w64-ucrt-x86_64-ninja
+mingw-w64-ucrt-x86_64-ccache
+
+# Compilers: host (gcc, plus clang as the second compiler) and ARM firmware
+mingw-w64-ucrt-x86_64-gcc
+mingw-w64-ucrt-x86_64-clang
+mingw-w64-ucrt-x86_64-arm-none-eabi-gcc
+mingw-w64-ucrt-x86_64-arm-none-eabi-binutils
+mingw-w64-ucrt-x86_64-arm-none-eabi-newlib
+
+# Debugging: gdb-multiarch (pulls in gdb) also covers ARM; UCRT64 has no arm-none-eabi-gdb
+mingw-w64-ucrt-x86_64-gdb-multiarch
+mingw-w64-ucrt-x86_64-openocd
+
+# proxmark3 client libraries
+mingw-w64-ucrt-x86_64-readline
+mingw-w64-ucrt-x86_64-libsndfile
+mingw-w64-ucrt-x86_64-lua
+mingw-w64-ucrt-x86_64-bzip2
+mingw-w64-ucrt-x86_64-lz4
+mingw-w64-ucrt-x86_64-jansson
+mingw-w64-ucrt-x86_64-libgd
+mingw-w64-ucrt-x86_64-openssl
+mingw-w64-ucrt-x86_64-qt6-base
+mingw-w64-ucrt-x86_64-opencl-icd
+
+# Python, embedded by the client and used by pyscripts
+mingw-w64-ucrt-x86_64-python
+mingw-w64-ucrt-x86_64-python-pip
+mingw-w64-ucrt-x86_64-python-setuptools
+mingw-w64-ucrt-x86_64-python-cryptography

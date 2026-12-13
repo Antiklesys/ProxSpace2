@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Prints the environment details worth pasting into a bug report.
+
+[ -f /etc/proxspace2-release ] && . /etc/proxspace2-release
+
+first_line() {
+    command -v "$1" > /dev/null || { echo "missing"; return; }
+    "$@" 2> /dev/null | head -n 1 | tr -d '\r'
+}
+
+printf '%-18s %s\n' "ProxSpace2" "${PS2_VERSION:-unknown} (commit ${PS2_COMMIT:-unknown}, msys2-base ${PS2_MSYS2_BASE:-unknown})"
+printf '%-18s %s\n' "Root" "$(cygpath -w /)"
+printf '%-18s %s\n' "Windows" "$(cmd //c ver | tr -d '\r' | sed '/^$/d')"
+printf '%-18s %s\n' "CPU cores" "$(nproc)"
+printf '%-18s %s\n' "MSYSTEM" "$MSYSTEM"
+printf '%-18s %s\n' "MAKEFLAGS" "$MAKEFLAGS"
+printf '%-18s %s\n' "ccache" "$(case "$(command -v gcc)" in *ccache*) echo on ;; *) echo off ;; esac)"
+for tool in gcc clang arm-none-eabi-gcc make cmake ninja python3 git; do
+    printf '%-18s %s\n' "$tool" "$(first_line "$tool" --version)"
+done
+printf '%-18s %s\n' "qt6-base" "$(command pacman -Q "${MINGW_PACKAGE_PREFIX}-qt6-base" 2> /dev/null | cut -d' ' -f2)"

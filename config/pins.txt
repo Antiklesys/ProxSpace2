@@ -1,0 +1,6 @@
+# Packages held at a known-good version: <package-name> <package-url>
+# Installed after packages.txt and added to IgnorePkg, so `pacman -Syu` keeps them.
+# Remove a line once the acceptance build passes without it.
+
+# Newer binutils fails the firmware link: "linker script file 'xxxx' appears multiple times"
+mingw-w64-ucrt-x86_64-arm-none-eabi-binutils https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-arm-none-eabi-binutils-2.46.1-1-any.pkg.tar.zst
