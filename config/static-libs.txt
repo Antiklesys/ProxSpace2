@@ -1,0 +1,11 @@
+# Static libraries kept next to their DLL import libraries; the bundle removes
+# the static copy of every other library that also ships as a DLL.
+
+# gcc adds -lpthread to every -static link
+libpthread
+libwinpthread
+
+# proxmark3's tools/kgh links these statically
+libz
+libbz2
+liblz4

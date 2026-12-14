@@ -67,11 +67,20 @@ for pattern in "${noextract[@]}"; do
 done
 
 # static twins of shared libraries: the linker prefers the .dll.a import library,
-# so they only serve -static builds (such as the client's all-static target)
+# so they only serve -static builds; config/static-libs.txt lists the ones kept
+mapfile -t keep_static < <(entries config/static-libs.txt)
 for implib in "$MINGW_PREFIX"/lib/lib*.dll.a; do
+    lib=$(basename "$implib" .dll.a)
+    printf '%s\n' "${keep_static[@]}" | grep -qxF -- "$lib" && continue
     rm -f "${implib%.dll.a}.a"
 done
 shopt -u nullglob
+for lib in "${keep_static[@]}"; do
+    [ -f "$MINGW_PREFIX/lib/$lib.a" ] || { echo "$lib.a missing" >&2; exit 1; }
+done
+printf 'int main(void) { return 0; }\n' > /tmp/static.c
+gcc -static -o /tmp/static.exe /tmp/static.c || { echo "gcc -static fails" >&2; exit 1; }
+rm -f /tmp/static.c /tmp/static.exe
 
 # Windows tar only creates file names in the system's ANSI code page, so the bundle
 # keeps to ASCII names (so far two OpenOCD target configs for Russian chips)

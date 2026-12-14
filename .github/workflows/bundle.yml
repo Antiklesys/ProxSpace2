@@ -85,6 +85,10 @@ jobs:
         working-directory: proxmark3
         run: C:\ProxSpace2\ProxSpace2.cmd ../ps2/tests/build-proxmark3.sh cmake
 
+      - name: Build tools/kgh (static)
+        working-directory: proxmark3
+        run: C:\ProxSpace2\ProxSpace2.cmd ../ps2/tests/build-proxmark3.sh kgh
+
   release:
     needs: [build, test]
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.release)

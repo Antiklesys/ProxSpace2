@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Acceptance test for a bundle: builds and tests proxmark3 the ways its
 # contributors do. Run from a proxmark3 checkout:
-#   ProxSpace2.cmd path/to/build-proxmark3.sh make|cmake
+#   ProxSpace2.cmd path/to/build-proxmark3.sh make|cmake|kgh
 set -euo pipefail
 
 case "${1:-}" in
@@ -24,8 +24,22 @@ case "${1:-}" in
         ninja -C client/build
         make -j1 client/check CHECKARGS="--clientbin ./client/build/proxmark3"
         ;;
+    kgh)
+        # tools/kgh links -static on Windows: needs config/static-libs.txt
+        rm -rf tools/kgh/build-ps2
+        cmake -S tools/kgh -B tools/kgh/build-ps2 -G Ninja \
+            -DSKIPPYTHON=1 -DSKIPREADLINE=1 -DSKIPJANSSONSYSTEM=1 \
+            -DSKIPWHEREAMISYSTEM=1 -DSKIPBT=1 -DSKIPGD=1
+        cmake --build tools/kgh/build-ps2 --target legic_kgh_tool
+        # a single exe: Windows system DLLs only
+        objdump -p tools/kgh/build-ps2/legic_kgh_tool.exe | grep 'DLL Name'
+        if objdump -p tools/kgh/build-ps2/legic_kgh_tool.exe | grep -E 'DLL Name: (lib|zlib|Qt|python)'; then
+            echo "legic_kgh_tool.exe needs DLLs from the environment" >&2
+            exit 1
+        fi
+        ;;
     *)
-        echo "usage: $0 make|cmake" >&2
+        echo "usage: $0 make|cmake|kgh" >&2
         exit 2
         ;;
 esac

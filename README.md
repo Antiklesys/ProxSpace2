@@ -76,8 +76,10 @@ uses:
 - documentation and translations ([config/noextract.txt](config/noextract.txt);
   packages you install later skip them too)
 - ARM libraries for cores other than the Proxmark3's ([config/arm-flags.txt](config/arm-flags.txt))
-- static copies of libraries that also ship as DLLs, so `make all-static`
-  does not work in ProxSpace2
+- static copies of libraries that also ship as DLLs, except the few in
+  [config/static-libs.txt](config/static-libs.txt): `-static` links work for
+  programs that use only pthreads, zlib, bzip2 and lz4 (such as proxmark3's
+  `tools/kgh`), but not the client's `make all-static`
 
 ## Faster builds
 
