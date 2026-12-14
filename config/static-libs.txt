@@ -1,7 +1,11 @@
 # Static libraries kept next to their DLL import libraries; the bundle removes
 # the static copy of every other library that also ships as a DLL.
 
-# gcc adds -lpthread to every -static link
+# toolchain runtime (gcc and winpthreads): any -static link may need these,
+# and gcc adds -lpthread to every one
+libatomic
+libquadmath
+libstdc++
 libpthread
 libwinpthread
 

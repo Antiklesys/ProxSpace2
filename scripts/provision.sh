@@ -80,7 +80,9 @@ for lib in "${keep_static[@]}"; do
 done
 printf 'int main(void) { return 0; }\n' > /tmp/static.c
 gcc -static -o /tmp/static.exe /tmp/static.c || { echo "gcc -static fails" >&2; exit 1; }
-rm -f /tmp/static.c /tmp/static.exe
+printf '#include <atomic>\n#include <string>\nint main() { std::atomic<int> a{1}; std::string s("x"); return a.load() - (int)s.size(); }\n' > /tmp/static.cpp
+g++ -static -o /tmp/static.exe /tmp/static.cpp || { echo "g++ -static fails" >&2; exit 1; }
+rm -f /tmp/static.c /tmp/static.cpp /tmp/static.exe
 
 # Windows tar only creates file names in the system's ANSI code page, so the bundle
 # keeps to ASCII names (so far two OpenOCD target configs for Russian chips)
