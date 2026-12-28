@@ -17,7 +17,7 @@ case "${1:-}" in
         make clean
         rm -rf client/build
         mkdir -p client/build
-        for dir in cmdscripts luascripts pyscripts lualibs; do
+        for dir in cmdscripts luascripts pyscripts lualibs resources; do
             ln -s "../$dir" "client/build/$dir"
         done
         cmake -S client -B client/build -G Ninja
