@@ -13,6 +13,8 @@ mingw-w64-ucrt-x86_64-ccache
 
 # Compilers: host (gcc) and ARM firmware
 mingw-w64-ucrt-x86_64-gcc
+# proxmark3 links -latomic; not part of the gcc package since 16.2.0-9
+mingw-w64-ucrt-x86_64-libatomic
 mingw-w64-ucrt-x86_64-arm-none-eabi-gcc
 mingw-w64-ucrt-x86_64-arm-none-eabi-binutils
 mingw-w64-ucrt-x86_64-arm-none-eabi-newlib
